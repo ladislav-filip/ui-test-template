@@ -1,0 +1,20 @@
+{
+  "en": {
+    "pageTitle": "Login | My App",
+    "headingText": "Sign In",
+    "failLoginValidationSummaryErrors": "Login failed. Please correct the errors and try again.",
+    "invalidEmailLogin": "invalid@example.com",
+    "invalidPasswordLogin": "invalidpassword"
+  },
+  "cs": {
+    "pageTitle": "Prihlaseni | My App",
+    "headingText": "Prihlaseni",
+    "failLoginValidationSummaryErrors": "Prihlaseni se nezdarilo. Opravte prosim chyby a zkuste to znovu.",
+    "invalidEmailLogin": "invalid@example.com",
+    "invalidPasswordLogin": "invalidpassword"
+  },
+  "pl": {
+    "pageTitle": "Logowanie | My App",
+    "headingText": "Logowanie"
+  }
+}

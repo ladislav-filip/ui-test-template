@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp"
+      ],
+      "env": {}
+    },
+    "gitkraken": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@gitkraken/mcp-server"
+      ],
+      "env": {
+        "GITKRAKEN_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}

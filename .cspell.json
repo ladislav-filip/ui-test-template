@@ -1,0 +1,8 @@
+{
+  "version": "0.2",
+  "language": "en,cs",
+  "ignoreWords": [],
+  "ignorePaths": ["node_modules", "dist", "playwright-report", "test-results"],
+  "dictionaries": ["english", "companies"],
+  "ignoreRegExpList": ["^\\s*//.*", "\\*.*"]
+}

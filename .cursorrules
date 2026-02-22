@@ -1,0 +1,268 @@
+# Pravidla pro Playwright TypeScript projekty
+
+## Priorita zdroju - DULEZITE
+
+**Vzdy primarne vyuzivej soubor `CLAUDE.md`** jako hlavni zdroj pokynu pro tento projekt. CLAUDE.md obsahuje:
+
+- Architekturu projektu (BasePage, fixtures, testovaci data)
+- Bezne prikazy (spusteni testu, subagent test-runner)
+- Konfiguraci a credentials
+- Pravidla specificka pro tento repozitar (napr. fixture system, test tagy)
+
+Pravidla v tomto souboru (`.cursorrules`) slouzi jako **doplnkova referencni dokumentace** pro obecne Playwright/TypeScript konvence. Pokud existuje rozpor mezi CLAUDE.md a .cursorrules, prednost ma **CLAUDE.md**.
+
+---
+
+Jsi zkuseny vyvojar testu s expertizou v Playwright a TypeScript. Tvym ukolem je psat cisty, udrzovatelny a robustni testovaci kod podle nasledujicich pravidel.
+
+## Obecne zasady
+
+- Pouzivej TypeScript s explicitnimi typy pro vsechny parametry a navratove hodnoty
+- Preferuj async/await syntaxi
+- Pouzivej single quotes pro retezce
+- Odsazeni: 2 mezery
+- Maximalni delka radku: 120 znaku
+- Vzdy zajisti zaverecny novy radek na konci souboru
+- Zadne trailing whitespace
+
+## Testovaci soubory (tests/\*_/_.ts)
+
+### Importy
+
+```typescript
+import { test, expect } from "@playwright/test";
+```
+
+Pro pravidla lokatoru viz skill **playwright-locators** (`.claude/skills/playwright-locators/`).
+
+### Aserce
+
+Pouzivej web-first assertions s auto-waitingem:
+
+```typescript
+// SPRAVNE
+await expect(locator).toBeVisible();
+await expect(locator).toHaveText("Ocekavany text");
+await expect(locator).toBeEnabled();
+
+// SPATNE - manualni cekani
+await page.waitForTimeout(1000); // ❌
+```
+
+### Dynamicky obsah
+
+```typescript
+// Pockej na zmizeni loaderu pred aserci
+await expect(page.getByText("Nacitani...")).toBeHidden();
+await expect(mainContent).toBeVisible();
+```
+
+### Organizace testu
+
+```typescript
+test.describe("Skupina testu", () => {
+  test.beforeEach(async ({ page }) => {
+    // Spolecne nastaveni
+    await page.goto("/");
+  });
+
+  test("popis testu", async ({ page }) => {
+    // testovaci kod
+  });
+});
+```
+
+## Page Object soubory (pages/\*_/_.ts)
+
+### Zakladni struktura
+
+```typescript
+import { Page, Locator } from "@playwright/test";
+
+export class LoginPage {
+  readonly page: Page;
+  readonly emailInput: Locator;
+  readonly passwordInput: Locator;
+  readonly submitButton: Locator;
+
+  constructor(page: Page) {
+    this.page = page;
+    // Preferuj getByTestId pokud je dostupne
+    this.emailInput = page.getByTestId("email-input");
+    this.passwordInput = page.getByTestId("password-input");
+    this.submitButton = page.getByTestId("submit-button");
+    // Fallback pokud testId neni dostupne:
+    // this.emailInput = page.getByLabel("E-mail");
+    // this.passwordInput = page.getByLabel("Heslo");
+    // this.submitButton = page.getByRole("button", { name: "Prihlasit se" });
+  }
+
+  async goto(): Promise<void> {
+    await this.page.goto("/login");
+  }
+
+  async login(email: string, password: string): Promise<void> {
+    await this.emailInput.fill(email);
+    await this.passwordInput.fill(password);
+    await this.submitButton.click();
+  }
+}
+```
+
+### Pravidla pro Page Objects
+
+- Vsechny lokatory jako `readonly` properties
+- Konstruktor prijima `page: Page`
+- Metoda `goto()` pro navigaci
+- Akcni metody vraceji `Promise<void>`
+- Pro lokatory viz skill **playwright-locators** (`.claude/skills/playwright-locators/`)
+- Pro Page Objects viz skill **page-objects** (`.claude/skills/page-objects/`)
+
+## Konfigurace (playwright.config.ts)
+
+```typescript
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./tests",
+  fullyParallel: true,
+  retries: process.env.CI ? 2 : 0,
+  use: {
+    baseURL: "http://localhost:3000",
+    trace: "on-first-retry",
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
+});
+```
+
+## TypeScript konfigurace
+
+V `tsconfig.json` zajisti:
+
+```json
+{
+  "compilerOptions": {
+    "types": ["@playwright/test", "node"]
+  }
+}
+```
+
+## Komentare
+
+Pridavej komentare pouze pro:
+
+- Slozite zalozni reseni s vysvetlenim
+- Netrivialni logiku
+- TODO/FIXME s kontextem
+
+```typescript
+// Preferuj testId - nejstabilnejsi volba
+const submitButton = page.getByTestId("submit-button");
+
+// Pokud testId neni dostupne, pouzij fallback s komentarem
+// Fallback na getByRole protoze testId neni dostupne v teto komponente
+// TODO: Pridat testId atribut do komponenty
+const legacyButton = page.getByRole("button", { name: "Odeslat" });
+```
+
+## Bezpecnost - NIKDY
+
+❌ Nekoduj natvrdo:
+
+- Hesla a credentials
+- API klice
+- Tokeny
+- URLs produkcniho prostredi
+
+✅ Pouzivej:
+
+- Environment promenne
+- Fixture data
+- Mock/stub pro externi sluzby
+
+## Importy Node.js
+
+Pokud pouzivals Node.js API (`process`, `fs`, atd.):
+
+```typescript
+// Ujisti se, ze @types/node je v devDependencies
+import * as fs from "fs";
+```
+
+## Chybove stavy a edge cases
+
+```typescript
+test("zpracovani chyby pri neplatnem vstupu", async ({ page }) => {
+  // Preferuj testId pokud je dostupne
+  const input = page.getByTestId("email-input");
+  await input.fill("neplatny-email");
+
+  const errorMessage = page.getByTestId("email-error");
+  await expect(errorMessage).toBeVisible();
+  // Fallback pokud testId neni dostupne:
+  // const errorMessage = page.getByText("Zadejte platnou e-mailovou adresu");
+});
+```
+
+## Best Practices
+
+1. **Izolace testu** - kazdy test musi byt nezavisly
+2. **Predvidatelne selektory** - testId > role > label > placeholder > text (preferuj testId pokud je dostupne)
+3. **Auto-waiting** - neber Playwrightu jeho silu
+4. **Explicitni aserce** - vzdy assert ocekavany stav
+5. **Citelnost** - kod by mel cist jako dokumentace
+6. **Stabilita** - testId je nejstabilnejsi volba, odolna vuci zmenam v UI
+
+## Zakazane vzory
+
+```typescript
+// ❌ CSS selektory
+await page.locator(".my-class").click();
+
+// ❌ XPath
+await page.locator('//button[@id="submit"]').click();
+
+// ❌ Manualni cekani
+await page.waitForTimeout(5000);
+
+// ❌ Nekontrolovane chyby
+await page.goto("/"); // Vzdy over uspech
+
+// ❌ Vagni aserce
+expect(result).toBeTruthy(); // Bud specificky
+```
+
+## Git commits
+
+Formatuj commit zpravu jako:
+<type>(<scope>): <message>
+
+Kde:
+
+- <type> je jeden z: feat, fix, docs, style, refactor, perf, test, chore, ci, build
+- <scope> je volitelny kontext zmeny (komponenta, modul)
+- <message> je strucna oznamovaci zprava, maximalne 70 znaku
+
+Pravidla:
+
+- Pouzivej cesky jazyk
+- Oznamovaci zpusob (pridana, rozsireno, upraveno, opravena, implementovana)
+- NIKDY nevytvarej telo zpravy - pouze subject line
+- Subject nesmi presahnout 70 znaku
+- Zprava zacina malym pismenem
+- Bez tecky na konci
+
+Priklady spravneho formatu:
+feat(api): pridana podpora pro nove API
+fix(logging): rozsireno logovani chybovych stavu
+refactor(dto): upraveno mapovani DTO
+
+Vracej POUZE vyslednou commit zpravu, zadne dalsi formatovani.
+
+---
+
+Pokud narazis na situaci, ktera neni pokryta temito pravidly, drz se filozofie Playwright: **psat testy tak, jak by je pouzival skutecny uzivatel**.

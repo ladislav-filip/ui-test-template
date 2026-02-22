@@ -1,0 +1,54 @@
+# .claudeignore - soubory a slozky vynechane z kontextu pro Claude
+# Format stejny jako .gitignore (glob patterny)
+
+# Zavislosti - objemne, neprinosne pro porozumeni kodu
+node_modules/
+
+# Build a artefakty
+dist/
+coverage/
+.nyc_output/
+
+# Citliva data - credentials, lokalni konfigurace
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Playwright - generovane reporty, vysledky, trace soubory
+playwright-report/
+test-results/
+traces/
+blob-report/
+screenshots/
+
+# IDE a editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# OS
+.DS_Store
+Thumbs.db
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Logy
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Cache
+.cache/
+.playwright-mcp/
+.aider*
+
+# Velke soubory - zavislosti dostupne v package.json
+package-lock.json

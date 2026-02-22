@@ -1,0 +1,46 @@
+# Docs: https://docs.coderabbit.ai/getting-started/configure-coderabbit
+
+language: cs-CZ
+tone_instructions: 'Bud strucny, striktni a technicky presny. Vystupuj jako Senior QA Engineer.'
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_placeholder: '@coderabbitai summary'
+  auto_title_placeholder: '@coderabbitai'
+
+  path_instructions:
+    - path: "**/*.ts"
+      instructions: |
+        Pro Playwright/TypeScript soubory (vyjma *.config.ts) striktne vyzaduj:
+
+        1. **Lokatory:**
+           - Priorita: 1. `getByTestId` (povinne, pokud lze), 2. `getByRole`.
+           - ZAKAZ: CSS/XPath selektory (`.class`, `//div`) a genericke `locator()`.
+
+        2. **Waits & Assertions:**
+           - ZAKAZ: `page.waitForTimeout()` (hard wait).
+           - Vyzaduj Web-First Assertions (`await expect(loc).toBeVisible()`).
+
+        3. **Architektura (POM):**
+           - Testy nesmi obsahovat definice lokatoru, pouze volani metod Page Objects.
+           - Page Objects musi mit lokatory jako `readonly` properties.
+
+        4. **TypeScript & Bezpecnost:**
+           - Vzdy `await` u asynchronnich akci.
+           - Zadne `any`, vyzaduj presne typy.
+           - ZAKAZ hardcoded hesel/URL (pouzij `process.env`).
+
+  tools:
+    eslint:
+      enabled: true
+    biome:
+      enabled: true
+    github-checks:
+      enabled: true
+    gitleaks:
+      enabled: true
+
+chat:
+  auto_reply: true
